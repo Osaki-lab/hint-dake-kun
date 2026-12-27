@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ヒントだけくん</title>
+<meta name="description" content="どこでつまずいたかを選ぶと、答えは言わずに「次に試すこと」を1つずつ出すアプリ">
+<style>
+:root{--night:#1b2440;--night2:#2a3658;--line:#4b5a86;--txt:#f3efe4;--dim:#b9c2dc;--lamp:#ffc65c;--red:#d9482f;--paper:#fff8e8;--ink:#2b2a33;--soft:#66606a;--edge:#cdbf9f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.nb{display:inline-block}
+body{margin:0;background:var(--night);color:var(--txt);line-height:1.7;font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:20px 16px 28px}
+h1{margin:0;font-size:1.8rem;line-height:1.3;color:var(--lamp)}
+h2{margin:0 0 8px;font-size:1.2rem;line-height:1.5;text-wrap:balance}
+p{margin:0 0 8px;text-wrap:pretty}
+.lead{color:var(--dim)}
+button{font:inherit;color:inherit;cursor:pointer;min-height:46px}
+:focus-visible{outline:3px solid #6fb7ff;outline-offset:2px}
+#scene{display:block;width:100%;height:auto;margin:4px 0 0;overflow:visible}
+#boy,#glow{transition:transform .7s cubic-bezier(.4,1.5,.6,1)}
+#glow{transition-timing-function:ease}
+.st{fill:#34416a;transition:fill .5s}.st.on{fill:#f0cf8a}
+.sn{font-size:17px;font-weight:bold;fill:#93a0c8;text-anchor:middle}.sn.on{fill:#5a3d0a}
+#lan{animation:sway 3s ease-in-out infinite;transform-origin:0 -78px}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.card{background:var(--paper);color:var(--ink);border-radius:6px 18px 18px 18px;padding:18px 16px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick.one{grid-template-columns:1fr}
+.pick button{background:#fff;border:2px solid var(--edge);border-radius:12px;padding:10px 12px;font-weight:bold;text-align:left;line-height:1.45}
+.pick button:hover{border-color:var(--red)}
+label{display:block;font-weight:bold;margin:14px 0 4px}
+label small{display:inline-block}label small,.note{font-weight:normal;font-size:.86rem;color:var(--soft)}
+input,textarea{width:100%;font:inherit;font-size:1rem;color:inherit;background:#fff;border:2px solid var(--edge);border-radius:10px;padding:10px}
+textarea{min-height:150px;resize:vertical;line-height:1.6}
+.where{font-size:.9rem;color:var(--soft);overflow-wrap:anywhere}
+.hint{font-size:1.3rem;font-weight:bold;line-height:1.6;margin:4px 0 6px}
+.ex{border-left:4px solid var(--lamp);padding-left:10px;color:#4c4750}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.how button{border:2px solid var(--ink);background:#fff;border-radius:12px;font-weight:bold;padding:8px 4px;line-height:1.35}
+.how .yes,.main{background:var(--red);border-color:var(--red);color:#fff}
+.say{min-height:1.7em;margin:8px 0 0;font-weight:bold;color:#a5301b}
+.link{background:none;border:0;text-decoration:underline;color:var(--soft);padding:6px 0;margin-right:18px}
+.main{display:block;width:100%;border:0;border-radius:12px;font-weight:bold;padding:12px;margin-top:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.seg button{border:2px solid var(--edge);background:#fff;border-radius:12px;font-weight:bold}
+.seg [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#log{margin-top:26px}
+.sum{color:var(--lamp);font-weight:bold}
+.item{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:center}
+.item div{flex:1;overflow-wrap:anywhere}
+.item small{display:block;font-size:.86rem;color:var(--dim)}
+.item button{border:0;background:none;min-width:46px;color:var(--dim)}
+details{margin-top:22px;background:var(--night2);border-radius:10px;padding:4px 14px}
+summary{cursor:pointer;font-weight:bold;padding:9px 0}
+footer{text-align:center;font-size:.86rem;color:var(--dim);margin-top:24px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--lamp);color:var(--ink);font-weight:bold;padding:8px 18px;border-radius:22px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>ヒントだけくん</h1>
+<p class="lead"><span class="nb">答えは言わないよ。</span><span class="nb">つぎの一歩だけ、照らすね。</span></p>
+<svg id="scene" viewBox="0 0 640 220" role="img" aria-labelledby="sct"><title id="sct">夜道の飛び石を、ちょうちんの子が進む絵</title>
+<defs><radialGradient id="g"><stop offset="0" stop-color="#ffd37a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient></defs>
+<g fill="#dfe6ff"><circle cx="70" cy="28" r="2"/><circle cx="180" cy="52" r="1.6"/><circle cx="300" cy="22" r="2"/><circle cx="420" cy="46" r="1.6"/><circle cx="520" cy="18" r="2"/></g>
+<path d="M0 150Q120 96 260 138T520 118T640 132V220H0z" fill="#232e50"/>
+<g id="glow"><circle r="105" fill="url(#g)"/></g>
+<g id="stones"></g>
+<g transform="translate(590 150)"><path d="M0 28V-62" stroke="#e8dcc0" stroke-width="5" stroke-linecap="round"/><path d="M2-60 42-46 2-30z" fill="#d9482f"/></g>
+<g id="boy"><g id="lan">
+<path d="M0-94V-82" stroke="#8b5a2b" stroke-width="4"/><rect x="-15" y="-84" width="30" height="8" rx="3" fill="#2b2a33"/>
+<ellipse cy="-46" rx="30" ry="33" fill="#ffc65c"/><path d="M-26-62H26M-30-46H30M-26-30H26" stroke="#e59f33" stroke-width="2"/>
+<circle cx="-10" cy="-50" r="4" fill="#2b2a33"/><circle cx="10" cy="-50" r="4" fill="#2b2a33"/><path d="M-6-38q6 6 12 0" fill="none" stroke="#2b2a33" stroke-width="3" stroke-linecap="round"/>
+<circle cx="-19" cy="-41" r="4.5" fill="#f08a5a"/><circle cx="19" cy="-41" r="4.5" fill="#f08a5a"/>
+<rect x="-15" y="-16" width="30" height="7" rx="3" fill="#2b2a33"/><path d="M-7-9V0M7-9V0" stroke="#2b2a33" stroke-width="4" stroke-linecap="round"/></g></g>
+</svg>
+<div class="card" id="app"></div>
+<section id="log"></section>
+<details><summary>先生・おうちの方へ</summary>
+<p>どのヒントも「答え」ではなく、次に手を動かすことを1つだけ伝えます。AIは使わず、あらかじめ用意した96のヒントから出しています。問題の中身を読み取って判定しているわけではありません。</p>
+<p>記録に残るのは、正解した数ではなく「ためした回数」です。「どれを試したの？」と聞くきっかけに使えます。</p>
+<p>入力したことは、この端末のブラウザの中だけに残ります。名前や学校名は書かずに使ってください。</p>
+</details>
+<footer>© 2026 理科室にいるけど</footer>
+</main>
+<div id="toast" role="status"></div>
+<script>
+// 場面 → つまずき → ヒント4つ（「すること|たとえば」）
+const D=[
+["算数・数学の文章題",[
+ ["問題の意味がわからない",["声に出して、ゆっくり1回読もう。|「、」と「。」で、ひと息とまる。","聞かれているところに線を引こう。|「何こですか」「求めなさい」のあたり。","わかっている数を、単位もつけて書き出そう。|1行に1つずつ。使わない数があってもいい。","絵か図にしてみよう。|人は○、長さは線でいい。きれいでなくて大丈夫。"]],
+ ["式が立てられない",["数を、小さくてかんたんな数に変えてみよう。|2や10にすると、何算か見えることがある。","言葉だけで式を書いてみよう。|「全部の数 − 使った数 ＝ のこり」のように。","わからない数を □ か x にして、図に書きこもう。|□が、図のどこにあるかを指でさしてみる。","教科書で、場面が似ている例題をさがそう。|同じところと、ちがうところを1つずつ言う。"]],
+ ["答えが合わない",["その答えで、お話がなり立つか確かめよう。|人が 3.5 人になっていない？ 大きすぎない？","単位をそろえたか見直そう。|m と cm、分と時間がまざっていないかな。","答えを、もとの問題に入れてみよう。|どの文から合わなくなるかがわかる。","前の式をかくして、もう一度はじめから解こう。|2つをくらべて、ちがう行をさがす。"]]]],
+["計算",[
+ ["やり方をわすれた",["おぼえているところまで、とにかく書こう。|1行目だけでもいい。","同じ形で、もっとかんたんな計算をしてみよう。|けた数をへらす、分母を小さくする。","ノートや教科書で、同じ形の例をさがそう。|見つけたら、1行ずつ「何をしたか」を言う。","例の数だけを変えて、まねして解こう。|できたら、もとの計算にもどる。"]],
+ ["何度もまちがえる",["1行に1つのことだけして、書き直そう。|頭の中でやった分も、書いてみる。","まちがえた問題を2つならべてみよう。|まちがい方に、同じくせがないかな。","だいたいの答えを先に決めよう。|398×5 なら「400×5 くらい」と見当をつける。","ぎゃくの計算で確かめよう。|わり算はかけ算で、引き算は足し算で。"]],
+ ["とちゅうで止まった",["止まった行の、1つ上の行を見直そう。|写しまちがいや、符号のぬけはない？","式を、かたまりに分けよう。|（ ）の中、かけ算・わり算に丸をつける。","ほかの形に変えられないか考えよう。|小数を分数に、約分できるところはないかな。","その行までを、だれかに説明するつもりで話そう。|言葉につまったところが、あやしいところ。"]]]],
+["国語の読み取り",[
+ ["文の意味がわからない",["わからない言葉を1つだけ選んで、調べよう。|前後の文から、先に意味を予想してみる。","「だれが」「どうした」に線を引こう。|長い文も、この2つだけにすると短くなる。","「それ」「この」が何を指すか、もどってさがそう。|すぐ前の文から見ていく。","その段落を、友だちに話すつもりで1文にしよう。|うまく言えないところを、もう一度読む。"]],
+ ["何を答えればいいかわからない",["問いの最後の言葉に丸をつけよう。|「なぜ」「どんな」「ぬき出しなさい」など。","答えの終わり方を先に決めよう。|「なぜ」なら「〜から。」、「どんなこと」なら「〜こと。」","問いと同じ言葉を、本文からさがそう。|見つけたら、前後の3行を読む。","本文の中で、理由や気持ちが書いてある文に線を引こう。|「だから」「しかし」「つまり」が目じるし。"]],
+ ["答えをうまく書けない",["使いたい言葉を、本文から2つ選ぼう。|まだ文にしなくていい。","字数を気にせず、まず1文で書こう。|けずったり足したりは、あとで。","問いの文とつなげて、声に出して読もう。|話がつながらなければ、終わり方を変える。","ぬけていることがないか、「だれが・なぜ・どうした」で見直そう。|長すぎるときは、たとえや例からけずる。"]]]],
+["作文・感想文",[
+ ["書き出しが決まらない",["書き出しはとばして、いちばん書きたい場面から書こう。|順番は、あとで入れかえられる。","そのときの音・におい・言葉を1つ思い出そう。|それを最初の1文に置いてみる。","ふせんや紙に、思いついた言葉を5つ書こう。|文でなくて、単語でいい。","書き出しを3つ作って、くらべよう。|会話から、場所から、気持ちから。"]],
+ ["続きが書けない",["書いた最後の文に「なぜ？」と聞いてみよう。|その答えが、次の1文になる。","「たとえば」のあとを書いてみよう。|いつ、どこで、だれと、を入れる。","その前と後で、自分の何が変わったか書こう。|変わらなかったなら、それも書ける。","だれかに2分だけ話してみよう。|話した言葉を、そのままメモする。"]],
+ ["まとめられない",["いちばん伝えたいことを、1文で言ってみよう。|「ひとことで言うと」から始める。","はじめの段落を読み直そう。|はじめと終わりで、つながる言葉はあるかな。","これから自分がやってみたいことを1つ書こう。|小さなことで大丈夫。","全部を声に出して読もう。|つっかえたところが、直すところ。"]]]],
+["理科の実験・考察",[
+ ["予想が書けない",["にていることを、ふだんの生活からさがそう。|「前に〇〇したとき、こうなった」と思い出す。","「もし〜なら、〜になるはず」の形で書こう。|当たらなくても、予想は大切な記録。","何を変えて、何を測る実験か、言ってみよう。|変えるものは1つだけになっている？","理由を1つだけ足そう。|習ったことか、見たことがあること。"]],
+ ["結果が思ったとおりにならない",["結果は書き直さず、そのまま記録しよう。|ずれたことも、だいじな発見。","「同じにするもの」が、同じだったか見直そう。|量・温度・時間・置き場所はどうかな。","もう一度やって、同じ結果になるか確かめよう。|できないときは、ほかの班の結果とくらべる。","グラフか表にして、ほかとちがう点をさがそう。|その1回だけ、何かちがうことはあった？"]],
+ ["考察が書けない",["結果だけを、まず1文で書こう。|「〜が大きいほど、〜になった。」","予想とくらべて、同じかちがうかを書こう。|「予想では〜だったが、〜」","そう言える証拠を、数字や見たことで1つ入れよう。|「なぜなら、〇分後に〇℃だったから」","まだわからないことを1つ書こう。|次に何を変えたら、確かめられるかな。"]]]],
+["おぼえもの",[
+ ["なかなか頭に入らない",["3つだけにしぼろう。|おぼえられたら、次の3つへ。","見ないで言ってみよう。|まちがえてから見ると、残りやすい。","意味や形で、つながりをさがそう。|漢字なら部首、英単語なら似た単語。","人に説明してみよう。|ぬいぐるみに話してもいい。"]],
+ ["すぐわすれる",["見ないで、今おぼえている分を全部書き出そう。|書けなかった分だけが、今日の分。","次に見る時こくを決めよう。|ねる前、明日の朝、3日後。","順番を変えて、ためそう。|いつも同じ順だと、順番でおぼえてしまう。","使ってみよう。|その言葉で、短い文や問題を1つ作る。"]],
+ ["にたものがまざる",["まざる2つを、横にならべて書こう。|ちがうところだけに色をつける。","ちがいを1文で言ってみよう。|「こっちは〜、あっちは〜」","それぞれに、場面か絵を1つつけよう。|自分だけにわかるものでいい。","2つをまぜた問題を、自分で作って解こう。|少し時間をあけて、もう1回。"]]]],
+["工作・プログラミング",[
+ ["動かない",["どこまでは動いているか、確かめよう。|最初から順に、1つずつ見る。","最後に変えたところを、元にもどそう。|それで動けば、原因はその近く。","いちばん小さい形にして、動かそう。|部品やブロックを、1つだけにする。","動く見本と、1か所ずつくらべよう。|向き、順番、つなぎ方、つづり。"]],
+ ["何から作ればいいかわからない",["できあがりの絵を、30秒でかこう。|へたでいい。","必ずいるものと、あったらいいものに分けよう。|今日は「必ずいるもの」だけ。","いちばんかんたんな部分を1つ作ろう。|10分でできる大きさにする。","似ている作品を1つ見つけて、しくみを予想しよう。|まねするところを1つ決める。"]],
+ ["思ったのとちがう",["「本当はこうなってほしい」を1文で書こう。|今の動きと、横にならべてみる。","変えるところを1つだけにして、ためそう。|2つ変えると、どちらのおかげかわからない。","数や長さを、大きく変えてみよう。|倍にする、半分にする。ちがいが見えやすい。","だれかに使ってもらって、だまって見よう。|こまった場所が、直すところ。"]]]],
+["そのほか",[
+ ["どこから始めるかわからない",["やることを、全部紙に出そう。|順番は気にしなくていい。","2分でできることを1つ選ぼう。|道具を出す、日付を書く、でもいい。","終わったら、どうなっていればいい？ 1文で書こう。|そこから、1つ前にすることを考える。","前に似たことをしたときを思い出そう。|そのとき、最初に何をした？"]],
+ ["とちゅうで止まった",["できたところに印をつけよう。|思ったより、進んでいるかも。","「何がわかれば進める？」を1文で書こう。|足りないのは、道具・知識・時間のどれかな。","ぎゃくから考えよう。|ゴールの1つ手前は、どんな形？","いったん立って、水を飲もう。|もどったら、はじめて見るつもりで読み直す。"]],
+ ["やる気が出ない",["5分だけ、と決めて始めよう。|5分たったら、やめてもいい。","いちばんかんたんなところからやろう。|順番どおりでなくていい。","場所か道具を1つ変えよう。|つくえを片づける、ペンを変える。","だれかに「今からここまでやる」と言おう。|つかれているときは、休む時こくを決めるのもいい。"]]]]
+];
+const $=i=>document.getElementById(i),KEY="hint-dake-kun",el=$("app"),NS="http://www.w3.org/2000/svg";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P=[[52,176],[154,162],[258,178],[362,164],[466,178],[560,168]]; // 0=出発 1〜4=ヒント 5=ゴール
+const fresh=()=>({v:"top",memo:"",d:0,k:0,n:0,tr:[]});
+let st=fresh(),log=[],shown=0,quick=false;
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.st&&D[o.st.d]&&D[o.st.d][1][o.st.k]&&Array.isArray(o.st.tr)){st=o.st;log=Array.isArray(o.log)?o.log:[]}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,log}))}catch(e){}};
+const K=()=>D[st.d][1][st.k],H=i=>K()[1][i].split("|");
+const RES={bit:"少し進んだ",no:"まだわからない",ok:"できた"};
+$("stones").innerHTML=[1,2,3,4].map(i=>`<ellipse class="st" id="s${i}" cx="${P[i][0]}" cy="${P[i][1]+4}" rx="36" ry="13"/><text class="sn" id="t${i}" x="${P[i][0]}" y="${P[i][1]+10}"></text>`).join("");
+function scene(){
+ const at=st.v==="h"?st.n+1:st.v==="ask"?4:st.v==="ok"||st.v==="done"?5:0,[x,y]=P[at];
+ $("boy").style.transform=`translate(${x}px,${y}px)`;$("glow").style.transform=`translate(${x}px,${y-36}px)`;
+ for(let i=1;i<5;i++){const on=i<=at&&(at<5||i<=st.tr.length);$("s"+i).classList.toggle("on",on);$("t"+i).classList.toggle("on",on);$("t"+i).textContent=on?(i===at?"":i):"?"}
+}
+function go(v,o){Object.assign(st,o||{},{v});save();draw();const h=el.querySelector("h2,.hint");if(h){h.tabIndex=-1;h.focus({preventScroll:true});h.style.outline="none"}
+ const r=$("scene").getBoundingClientRect();if(r.top<0)$("scene").scrollIntoView({block:"start"})}
+function finish(ok,best){log.unshift({m:st.memo,d:st.d,k:st.k,c:st.tr.length,ok,best});log=log.slice(0,40)}
+const back=`<button class="link" id="re">はじめにもどる</button>`;
+const where=()=>`<p class="where">${esc(D[st.d][0])}・${esc(K()[0])}${st.memo?"<br>「"+esc(st.memo)+"」":""}</p>`;
+function draw(){
+ scene();list();
+ if(st.v==="top"){
+  el.innerHTML=`<label for="memo" style="margin-top:0">どんな問題？ <small>書かなくてもいいよ</small></label><input id="memo" maxlength="60" placeholder="例：ドリル 23ページの3番" value="${esc(st.memo)}">
+  <h2 style="margin-top:18px">いま、何をしているの？</h2><div class="pick">${D.map((x,i)=>`<button data-i="${i}">${x[0].split("・").map((w,j,a)=>`<span class="nb">${w}${j<a.length-1?"・":""}</span>`).join("")}</button>`).join("")}</div>`;
+  $("memo").oninput=e=>{st.memo=e.target.value.trim();save()};
+  pick(i=>go("kind",{d:i,k:0}));
+ }else if(st.v==="kind"){
+  el.innerHTML=`<p class="where">${esc(D[st.d][0])}</p><h2>どこでつまずいた？</h2><div class="pick one">${D[st.d][1].map((x,i)=>`<button data-i="${i}">${x[0]}</button>`).join("")}</div>${back}`;
+  pick(i=>go("h",{k:i,n:0,tr:[]}));
+ }else if(st.v==="h"){
+  const [a,b]=H(st.n);shown=Date.now();quick=false;
+  el.innerHTML=`${where()}<div class="hint">${a}</div><p class="ex">${b}</p>
+  <label for="try">やってみたら、どうなった？ <small>メモは書かなくてもいいよ</small></label><input id="try" maxlength="80" placeholder="例：図にしたら、のこりの部分が見えた">
+  <div class="how"><button data-r="no">まだ<br>わからない</button><button data-r="bit">少し<br>進んだ</button><button class="yes" data-r="ok">できた！</button></div>
+  <p class="say" id="say" role="status"></p>${back}`;
+  el.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{
+   const r=b.dataset.r;
+   if(r!=="ok"&&!quick&&Date.now()-shown<8000){quick=true;$("say").textContent="はやいね。まずは1回、手を動かしてみて。";return}
+   st.tr.push({r,t:$("try").value.trim()});
+   if(r==="ok")go("ok");else if(st.n<3)go("h",{n:st.n+1});else{finish(false,-1);go("ask")}
+  });
+ }else if(st.v==="ok"){
+  el.innerHTML=`${where()}<h2>自分の力で、たどりついたね！</h2><p>いちばん役に立ったのは、どのヒント？</p><div class="pick one">${st.tr.map((x,i)=>`<button data-i="${i}">${H(i)[0]}</button>`).join("")}</div>`;
+  pick(i=>{finish(true,i);go("done",{best:i})});
+ }else if(st.v==="done"){
+  el.innerHTML=`${where()}<h2>次に止まったら、これを思い出して。</h2><div class="hint">${H(st.best||0)[0]}</div>
+  <button class="main" id="nx">ほかの問題をやる</button><button class="link" id="cp">足あとをコピー</button>`;
+  $("cp").onclick=()=>copy(steps("できた！"));$("nx").onclick=restart;
+ }else{
+  el.innerHTML=`${where()}<h2>4つもためしたね。ここからは、聞くのがいちばんの一歩。</h2><p>ためしたことを伝えると、相手も答えではなくヒントを出しやすいよ。</p>
+  <div class="seg"><button data-w="p">人に聞く文</button><button data-w="a">AIに聞く文</button></div>
+  <textarea id="tx" aria-label="聞くときの文（直してもいいよ）"></textarea><p class="note" id="nt"></p>
+  <button class="main" id="cp">この文をコピー</button><button class="link" id="kd">つまずきを選び直す</button>${back}`;
+  const w=k=>{el.querySelectorAll("[data-w]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.w===k));$("tx").value=ask(k);
+   $("nt").textContent=k==="a"?"送る前に、問題の文を書き足してね。名前や学校名は書かないで。AIはまちがえることもあるよ。":"自分の言葉に直すと、もっと伝わるよ。"};
+  el.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>w(b.dataset.w));w("p");
+  $("cp").onclick=()=>copy($("tx").value);$("kd").onclick=()=>go("kind",{n:0,tr:[]});
+ }
+ if($("re"))$("re").onclick=restart;
+}
+const restart=()=>{st=fresh();go("top")};
+function pick(f){el.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>f(+b.dataset.i))}
+const tried=()=>st.tr.map((x,i)=>`・${H(i)[0].replace(/。$/,"")} → ${RES[x.r]}${x.t?"（"+x.t+"）":""}`).join("\n");
+const steps=e=>`【${D[st.d][0]}】${st.memo}\nつまずき：${K()[0]}\nためしたこと：\n${tried()}\nけっか：${e}`;
+function ask(k){
+ const q=st.d===7?(st.memo?`「${st.memo}」`:"いまやっていること"):D[st.d][0]+(st.memo?`「${st.memo}」`:"");
+ return k==="p"?`${q}でこまっています。\nつまずいているのは「${K()[0]}」です。\n\nためしたこと：\n${tried()}\n\n次に何をすればいいか、ヒントを1つもらえますか？`
+ :`わたしは${q}にとりくんでいます。\nつまずいているのは「${K()[0]}」です。\n\nためしたこと：\n${tried()}\n\nお願い：\n・答えや、完成した文・式は言わないでください。\n・次に試すことを、1つだけ教えてください。\n・わたしがやってみて返事をするまで、次のヒントは待ってください。\n\n問題の文：\n`}
+function list(){
+ const n=log.reduce((a,x)=>a+x.c,0);
+ $("log").innerHTML=n?`<h2>これまでの足あと</h2><p class="sum">ためした回数 ${n}回</p>${log.map((x,i)=>{const d=D[x.d],k=d&&d[1][x.k];if(!k)return"";
+  return`<div class="item"><div>${esc(x.m||d[0])}<small>${k[0]}・${x.c}回ためした${x.ok?"":"・聞いてみる"}</small>${x.ok?`<small>役に立った：${k[1][x.best].split("|")[0]}</small>`:""}</div><button data-x="${i}" aria-label="「${esc(x.m||d[0])}」の足あとを消す">消す</button></div>`}).join("")}`:"";
+ $("log").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{log.splice(+b.dataset.x,1);save();list()});
+}
+let tm;function toast(m){$("toast").textContent=m;$("toast").classList.add("on");clearTimeout(tm);tm=setTimeout(()=>$("toast").classList.remove("on"),1700)}
+function copy(t){const ng=()=>toast("コピーできませんでした");navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast("コピーしたよ"),ng):ng()}
+draw();
+</script>
+</body>
+</html>
